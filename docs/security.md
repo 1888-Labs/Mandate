@@ -35,13 +35,20 @@ Mandate is designed to reject each of the following. ✅ means it's implemented 
 | Agent switches to a different model | Model is the recipient for Ollama calls | ✅ |
 | Agent calls GitHub or Ollama directly | Agent Sprite's network policy only allows the Warden; connectors' access policy only allows the Warden Sprite | Platform config |
 | Agent leaks or misuses a token | The agent holds no tokens; the Warden holds none either, the connector attaches them | Platform design |
+| Path that is judged as one repository but sent to another (`repos/me/ok/../../them/repo`) | Paths with empty, `.` or `..` segments, or encoded dots, slashes, backslashes or NULs, are refused (`400 BAD_PATH`); the forwarder also refuses any URL whose path the parser would rewrite | ✅ |
+| Stranger fills the log or dashboard with a fresh key | Calls from keys that never held a mandate are answered but not recorded; the log rotates at 20 MiB | ✅ |
+| Stranger plants fake mandates through `POST /v1/mandates` | Only mandates whose chain leads back to the owner and is valid now are stored, up to 1,000 | ✅ |
+| Stranger triggers restores to knock the agent offline | Restore-on-deny only fires for agents that hold a mandate | ✅ |
+| Upstream errors leak connector IDs or URLs | The agent and `/v1/state` get a summary; details stay in the Warden's log | ✅ |
+| Guessing the admin token by timing | Constant-time comparison | ✅ |
+| Clickjacking the dashboard into a Revoke or Restore | `X-Frame-Options: DENY`, `frame-ancestors 'none'` and a strict CSP; other origins may only make `GET` requests | ✅ |
 | Agent tampers with its own environment after a bad action | Checkpoint before each allowed write; restore to known-good after a denied write | ✅ (opt-in) |
 
 ## Threat model
 
 Mandate enforces authority on the path that goes through the Warden. It does **not** protect against:
 
-- a compromised owner key or Warden Sprite
+- a compromised owner key, admin token or Warden Sprite
 - a misconfigured network or connector policy that lets the agent bypass the Warden
 - a malicious host or platform
 - bugs in GitHub, Ollama or the connectors

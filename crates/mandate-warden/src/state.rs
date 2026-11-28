@@ -7,9 +7,9 @@ use std::io::Write;
 use std::path::PathBuf;
 
 use mandate_core::{
-    authorize, AuthorizationDecision, AuthorizationRequest, Constraints, Mandate, MandateId,
-    MemoryMandateStore, PrincipalId, ResourceId, Revocation, TrustAnchors, UnsignedMandate,
-    UnsignedRevocation,
+    authorize, verify_chain, AuthorizationDecision, AuthorizationRequest, Constraints, Mandate,
+    MandateId, MemoryMandateStore, PrincipalId, ResourceId, Revocation, TrustAnchors,
+    UnsignedMandate, UnsignedRevocation,
 };
 use mandate_crypto::{
     address_of, generate_signing_key, sign_mandate, sign_revocation, signing_key_from_hex,
@@ -18,6 +18,10 @@ use mandate_crypto::{
 use serde::{Deserialize, Serialize};
 
 const KEPT_DECISIONS: usize = 500;
+/// Most mandates the store will hold. Grants and valid delegations only.
+const MAX_MANDATES: usize = 1000;
+/// Size at which `decisions.jsonl` is rotated.
+const MAX_LOG_BYTES: u64 = 20 * 1024 * 1024;
 
 /// One authorization decision, as shown on the dashboard.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -168,16 +172,41 @@ impl WardenState {
         Ok(mandate)
     }
 
-    /// Accept a mandate signed by someone else (e.g. an agent delegating to
-    /// a sub-agent). Only the signature is checked here; whether the chain
-    /// grants anything is decided at authorization time.
-    pub fn submit(&mut self, mandate: Mandate, label: Option<String>) -> Result<(), String> {
+    /// Accept a mandate someone else signed, such as an agent delegating to
+    /// a sub-agent. Only mandates whose chain leads back to the owner, and is
+    /// valid right now, are stored: anything else could never authorize a
+    /// call, and storing it would let strangers fill the store and the
+    /// dashboard with authority that doesn't exist.
+    pub fn submit(
+        &mut self,
+        mandate: Mandate,
+        label: Option<String>,
+        now: u64,
+    ) -> Result<(), String> {
         verify_mandate_signature(&mandate).map_err(|e| format!("signature: {e:?}"))?;
+        if self.store.mandates().len() >= MAX_MANDATES {
+            return Err("mandate store is full".into());
+        }
+        let anchors = TrustAnchors::new().trust(mandate.resource.clone(), self.owner());
+        verify_chain(
+            mandate.clone(),
+            &self.store,
+            &EthereumVerifier,
+            &anchors,
+            now,
+        )
+        .map_err(|d| format!("chain does not lead back to the owner: {}", d.reason.code()))?;
         if let Some(label) = label {
+            let label: String = label.chars().filter(|c| !c.is_control()).take(64).collect();
             self.labels.insert(mandate.subject.0.clone(), label);
         }
         self.store.insert_mandate(mandate);
         self.save().map_err(|e| e.to_string())
+    }
+
+    /// Whether `subject` holds, or ever held, a mandate here.
+    pub fn knows(&self, subject: &PrincipalId) -> bool {
+        self.store.mandates().iter().any(|m| &m.subject == subject)
     }
 
     /// The owner revokes one of its own mandates.
@@ -218,6 +247,12 @@ impl WardenState {
 
     pub fn record(&mut self, record: DecisionRecord) {
         if let Ok(line) = serde_json::to_string(&record) {
+            // Keep the log bounded: past the cap, start a fresh file and keep
+            // one previous generation.
+            let path = self.dir.join("decisions.jsonl");
+            if fs::metadata(&path).is_ok_and(|m| m.len() > MAX_LOG_BYTES) {
+                let _ = fs::rename(&path, self.dir.join("decisions.jsonl.1"));
+            }
             if let Ok(mut f) = fs::OpenOptions::new()
                 .create(true)
                 .append(true)
@@ -252,3 +287,74 @@ fn restrict(path: &std::path::Path) {
 
 #[cfg(not(unix))]
 fn restrict(_: &std::path::Path) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_state() -> WardenState {
+        let dir = std::env::temp_dir().join(format!(
+            "warden-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        WardenState::open(dir).unwrap()
+    }
+
+    #[test]
+    fn submit_accepts_only_chains_that_lead_back_to_the_owner() {
+        let now = 1_795_000_000;
+        let mut state = temp_state();
+        let agent = generate_signing_key();
+        let helper = generate_signing_key();
+        let stranger = generate_signing_key();
+
+        let root = state
+            .grant(
+                GrantRequest {
+                    subject: address_of(&agent).0,
+                    label: None,
+                    action: "read".into(),
+                    resource: "github:me/repo".into(),
+                    max_amount: None,
+                    allowed_recipients: None,
+                    delegable: true,
+                    expires_in: Some(3600),
+                },
+                now,
+            )
+            .unwrap();
+
+        // A stranger signs itself a scary-looking mandate naming the agent.
+        let fake = sign_mandate(
+            &UnsignedMandate {
+                issuer: address_of(&stranger),
+                parent: None,
+                ..root.unsigned()
+            },
+            &stranger,
+        )
+        .unwrap();
+        assert!(state.submit(fake, Some("owned".into()), now).is_err());
+
+        // The agent's real delegation to a helper is accepted.
+        let delegated = sign_mandate(
+            &UnsignedMandate {
+                issuer: address_of(&agent),
+                subject: address_of(&helper),
+                parent: Some(root.id.clone()),
+                delegable: false,
+                ..root.unsigned()
+            },
+            &agent,
+        )
+        .unwrap();
+        state.submit(delegated, None, now).unwrap();
+        assert_eq!(state.store.mandates().len(), 2);
+        assert!(state.knows(&address_of(&helper)));
+        assert!(!state.knows(&address_of(&stranger)));
+    }
+}

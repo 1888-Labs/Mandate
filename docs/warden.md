@@ -21,7 +21,7 @@ Every decision is written to a log that the dashboard and `GET /v1/state` read.
 | `GET /health` | none | `ok` |
 | `GET /v1/state` | none | Owner, labels, mandates, revocations, the last 200 decisions and the known-good checkpoint |
 | `GET /v1/proof` | none | What the agent can reach, read live from the Sprites API (cached 60 s), and whether GitHub and Ollama go through connectors or Warden-held tokens. No secrets |
-| `POST /v1/mandates` | none | Submit a mandate someone else signed, such as an agent delegating to a sub-agent. Only the signature is checked here; the chain is checked when the mandate is used. Body: `{ "mandate": {...}, "label": "..." }` |
+| `POST /v1/mandates` | none | Submit a mandate someone else signed, such as an agent delegating to a sub-agent. It is stored only if its chain leads back to the owner and is valid now. Body: `{ "mandate": {...}, "label": "..." }` (label up to 64 characters) |
 | `POST /v1/admin/mandates` | admin | The owner signs a root mandate (see [Granting mandates](#granting-mandates)) |
 | `POST /v1/admin/revoke` | admin | The owner revokes one of its mandates. Body: `{ "mandateId": "0x...", "reason": "..." }` |
 | `POST /v1/admin/agent/checkpoint` | admin | Checkpoint the agent Sprite. Body: `{ "comment": "...", "markGood": true }`. With `markGood`, it becomes the restore target |
@@ -136,7 +136,7 @@ An allowed call returns the upstream response with `x-mandate-decision: allow` a
 
 `reason` is a stable code from `mandate-core`: `NO_MANDATE`, `ACTION_NOT_ALLOWED`, `RESOURCE_NOT_ALLOWED`, `RECIPIENT_NOT_ALLOWED`, `AMOUNT_EXCEEDED`, `EXPIRED`, `REVOKED`, `ANCESTOR_REVOKED`, `INVALID_SIGNATURE`, `INVALID_DELEGATION` or `UNTRUSTED_ROOT`. `note` is present only when the Warden did something extra, such as a restore.
 
-Other errors: `502 UPSTREAM_ERROR` (the connector call failed), `503 NO_CONNECTOR` (neither a connection nor a direct credential is configured for that provider), `413 BODY_TOO_LARGE` (over 5 MiB).
+Other errors: `400 BAD_PATH` (a path segment is empty, `.` or `..`, or contains an encoded dot, slash, backslash or NUL), `502 UPSTREAM_ERROR` (the connector call failed; details are in the Warden's log, not the response), `503 NO_CONNECTOR` (neither a connection nor a direct credential is configured for that provider), `413 BODY_TOO_LARGE` (over 5 MiB).
 
 ## Configuration
 

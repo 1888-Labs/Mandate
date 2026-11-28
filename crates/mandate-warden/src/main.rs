@@ -185,7 +185,13 @@ async fn main() {
         .route("/v1/admin/agent/restore", post(restore_agent))
         .route("/v1/gateway/github/{*path}", any(github))
         .route("/v1/gateway/ollama/{*path}", any(ollama))
-        .layer(tower_http::cors::CorsLayer::permissive())
+        .layer(axum::middleware::from_fn(security_headers))
+        // Public state may be read from anywhere; nothing else cross-origin.
+        .layer(
+            tower_http::cors::CorsLayer::new()
+                .allow_origin(tower_http::cors::Any)
+                .allow_methods([axum::http::Method::GET]),
+        )
         .with_state(app);
 
     let port = env("PORT").unwrap_or_else(|| "8080".into());
@@ -194,6 +200,36 @@ async fn main() {
         .expect("bind");
     info!("listening on :{port}");
     axum::serve(listener, router).await.expect("serve");
+}
+
+/// Headers on every response. The dashboard holds the admin token, so it
+/// must not be framed (clickjacking a Revoke or Restore click).
+async fn security_headers(request: Request, next: axum::middleware::Next) -> Response {
+    let is_page = request.uri().path() == "/";
+    let mut res = next.run(request).await;
+    let h = res.headers_mut();
+    let set = |h: &mut HeaderMap, k: &'static str, v: &'static str| {
+        h.insert(k, axum::http::HeaderValue::from_static(v));
+    };
+    set(h, "x-content-type-options", "nosniff");
+    set(h, "x-frame-options", "DENY");
+    set(h, "referrer-policy", "no-referrer");
+    if is_page {
+        set(
+            h,
+            "content-security-policy",
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; \
+             font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; \
+             frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        );
+    } else {
+        set(
+            h,
+            "content-security-policy",
+            "default-src 'none'; frame-ancestors 'none'",
+        );
+    }
+    res
 }
 
 /// The live dashboard: a single self-contained page that polls `/v1/state`.
@@ -220,7 +256,10 @@ async fn proof(State(app): State<Shared>) -> Json<Value> {
             Ok(v) => {
                 json!({ "source": "sprites-api", "rules": v.get("rules").cloned().unwrap_or(Value::Null) })
             }
-            Err(e) => json!({ "source": "sprites-api", "error": e }),
+            Err(e) => {
+                warn!(error = %e, "network policy read failed");
+                json!({ "source": "sprites-api", "error": "unavailable" })
+            }
         }
     } else {
         json!({ "source": "none" })
@@ -303,7 +342,7 @@ async fn require_admin(
         .get("authorization")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "));
-    if given != Some(expected.as_str()) {
+    if !given.is_some_and(|g| ct_eq(g.as_bytes(), expected.as_bytes())) {
         return Err(error(
             StatusCode::UNAUTHORIZED,
             "UNAUTHORIZED",
@@ -312,6 +351,29 @@ async fn require_admin(
     }
     warn!("admin request authenticated with the legacy bearer token");
     Ok(())
+}
+
+/// Compare secrets without an early exit, so response timing doesn't reveal
+/// how much of a guessed token was right. Only the length can leak.
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+/// Whether a gateway path is forwarded exactly as it was classified.
+pub(crate) fn is_safe_path(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    if path.contains('\\')
+        || ["%2e", "%2f", "%5c", "%00"]
+            .iter()
+            .any(|bad| lower.contains(bad))
+    {
+        return false;
+    }
+    let path = path.strip_suffix('/').unwrap_or(path);
+    !path.is_empty()
+        && path
+            .split('/')
+            .all(|seg| !seg.is_empty() && seg != "." && seg != "..")
 }
 
 const ADMIN_BODY_LIMIT: usize = 64 * 1024;
@@ -373,7 +435,12 @@ struct SubmitBody {
 }
 
 async fn submit_mandate(State(app): State<Shared>, Json(body): Json<SubmitBody>) -> Response {
-    match app.state.lock().await.submit(body.mandate, body.label) {
+    match app
+        .state
+        .lock()
+        .await
+        .submit(body.mandate, body.label, now())
+    {
         Ok(()) => (StatusCode::CREATED, Json(json!({ "ok": true }))).into_response(),
         Err(e) => error(StatusCode::BAD_REQUEST, "BAD_MANDATE", e),
     }
@@ -630,6 +697,20 @@ async fn gateway(app: Shared, provider: Provider, request: Request) -> Response 
         Ok(s) => s,
         Err(e) => return error(StatusCode::UNAUTHORIZED, e.code(), format!("{e:?}")),
     };
+    let known = app.state.lock().await.knows(&subject);
+
+    // The path is classified as written but forwarded through a URL parser
+    // that resolves `.` and `..`. Refuse anything that parser would rewrite,
+    // or `repos/me/ok/../../them/repo` would be judged as one repository and
+    // sent to another.
+    if !is_safe_path(&path) {
+        warn!(agent = %subject, path = %path, "refused unsafe path");
+        return error(
+            StatusCode::BAD_REQUEST,
+            "BAD_PATH",
+            "path segments may not be empty, `.` or `..`, or contain encoded dots, slashes or backslashes",
+        );
+    }
 
     // 2. What are they asking to do?
     let json_body: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
@@ -669,7 +750,7 @@ async fn gateway(app: Shared, provider: Provider, request: Request) -> Response 
             record.reason = Some(denial.reason.code().into());
             record.mandate_id = denial.mandate_id.as_ref().map(|m| m.0.clone());
             record.delegation_path = denial.delegation_path.iter().map(|p| p.0.clone()).collect();
-            if op.write && app.config.restore_on_deny && app.sprites.can_manage() {
+            if known && op.write && app.config.restore_on_deny && app.sprites.can_manage() {
                 record.note = Some("agent restored to its last known-good checkpoint".into());
                 spawn_restore(app.clone());
             }
@@ -685,7 +766,11 @@ async fn gateway(app: Shared, provider: Provider, request: Request) -> Response 
                 "delegationPath": record.delegation_path,
                 "note": record.note,
             });
-            app.state.lock().await.record(record);
+            // A key that never held a mandate here is a stranger: answer, but
+            // don't let anyone with a fresh key fill the log or the dashboard.
+            if known {
+                app.state.lock().await.record(record);
+            }
             return (
                 StatusCode::FORBIDDEN,
                 [("x-mandate-decision", "deny")],
@@ -772,9 +857,16 @@ async fn gateway(app: Shared, provider: Provider, request: Request) -> Response 
                 .unwrap_or_else(|_| StatusCode::BAD_GATEWAY.into_response())
         }
         Err(e) => {
-            record.note = Some(format!("upstream error: {e}"));
+            // The raw error can include the upstream URL and connection ID.
+            // Keep it in the server log; the agent and /v1/state get a summary.
+            warn!(agent = %subject, action = %op.action, error = %e, "upstream error");
+            record.note = Some("upstream call failed".into());
             app.state.lock().await.record(record);
-            error(StatusCode::BAD_GATEWAY, "UPSTREAM_ERROR", e)
+            error(
+                StatusCode::BAD_GATEWAY,
+                "UPSTREAM_ERROR",
+                "the upstream call failed",
+            )
         }
     }
 }
@@ -790,4 +882,35 @@ fn spawn_restore(app: Shared) {
             Err(e) => warn!(error = %e, "agent restore failed"),
         }
     });
+}
+
+#[cfg(test)]
+mod hardening_tests {
+    use super::{ct_eq, is_safe_path};
+
+    #[test]
+    fn gateway_paths_must_be_forwarded_as_classified() {
+        assert!(is_safe_path("repos/me/ok/contents/docs/a.md"));
+        assert!(is_safe_path("api/chat"));
+        assert!(is_safe_path("repos/me/ok/git/refs/heads/agent/work"));
+        for bad in [
+            "repos/me/ok/../../them/repo/contents/a.md",
+            "repos/me/ok/%2e%2e/%2E%2E/them/repo",
+            "repos/me/ok/..%2f..%2fthem/repo",
+            "repos/me/ok/./contents",
+            "repos//me/ok",
+            "repos/me/ok\\..\\them",
+            "repos/me/ok/%00",
+            "",
+        ] {
+            assert!(!is_safe_path(bad), "{bad} should be refused");
+        }
+    }
+
+    #[test]
+    fn token_compare() {
+        assert!(ct_eq(b"secret", b"secret"));
+        assert!(!ct_eq(b"secret", b"secreT"));
+        assert!(!ct_eq(b"secret", b"secret2"));
+    }
 }

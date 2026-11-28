@@ -84,6 +84,9 @@ impl Sprites {
         body: Vec<u8>,
     ) -> Result<Upstream, String> {
         let method = Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
+        if !path_survives_parsing(url) {
+            return Err("refused: the URL parser would rewrite this path".into());
+        }
         let mut req = self.http.request(method, url);
         if provider == "github" {
             req = req
@@ -166,5 +169,40 @@ impl Sprites {
             return Err(format!("{status}: {text}"));
         }
         Ok(text)
+    }
+}
+
+/// Whether `url`'s path reaches the network exactly as written. URL parsing
+/// resolves `.` and `..`, so a path that changes here would be sent somewhere
+/// other than where it was authorized.
+pub(crate) fn path_survives_parsing(url: &str) -> bool {
+    let Ok(parsed) = reqwest::Url::parse(url) else {
+        return false;
+    };
+    let after_scheme = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let raw = after_scheme.find('/').map_or("/", |i| &after_scheme[i..]);
+    let raw = raw.split(['?', '#']).next().unwrap_or(raw);
+    parsed.path() == raw
+}
+
+#[cfg(test)]
+mod tests {
+    use super::path_survives_parsing;
+
+    #[test]
+    fn rewritten_paths_are_refused() {
+        let base = "https://api.sprites.dev/v1/gateway/github/CONN/";
+        assert!(path_survives_parsing(&format!(
+            "{base}repos/me/ok/contents/a.md?ref=x"
+        )));
+        assert!(!path_survives_parsing(&format!(
+            "{base}repos/me/ok/../../them/repo"
+        )));
+        assert!(!path_survives_parsing(&format!(
+            "{base}repos/me/ok/%2e%2e/%2E%2E/them/repo"
+        )));
+        assert!(!path_survives_parsing(&format!(
+            "{base}repos/me/ok/./contents"
+        )));
     }
 }
