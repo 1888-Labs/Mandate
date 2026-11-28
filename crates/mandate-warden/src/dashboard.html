@@ -3,19 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Mandate Warden</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%237B3BE2'/%3E%3Cpath d='M60 24l28 11v21c0 19-12 33-28 40-16-7-28-21-28-40V35z' fill='none' stroke='%23fff' stroke-width='9' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='20' fill='%230F1115'/%3E%3Cpath d='M48 14L82 48L48 82L14 48Z' fill='%23FF5B22'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
   :root {
-    --bg: #F6F4FE; --panel: #FFFFFF; --panel-2: #FBFAFF; --line: #E6E1F7; --text: #1C1640; --muted: #6B6590;
-    --violet: #7B3BE2; --violet-soft: #EFE7FD; --deep: #24175B;
-    --allow: #1F9D55; --allow-soft: #E3F6EB; --deny: #E5484D; --deny-soft: #FDECEC;
-    --shadow: 0 1px 2px rgba(36,23,91,.04), 0 8px 24px rgba(36,23,91,.06);
+    /* 1888 Labs brand kit: Ink, Paper, Signal (under 5%, never body text), Graphite */
+    --ink: #0F1115; --paper: #F3F1EA; --signal: #FF5B22; --graphite: #4A4D55;
+    --bg: var(--paper); --panel: #FBFAF6; --panel-2: #F6F4EE; --line: #DCD9CF; --text: var(--ink); --muted: var(--graphite);
+    --accent: var(--ink); --accent-soft: #EBE8DF; --deep: var(--ink);
+    --allow: #1E7F4A; --allow-soft: #E1EFE4; --deny: #C2342B; --deny-soft: #F6E2DD;
+    --shadow: 0 1px 2px rgba(15,17,21,.04), 0 8px 24px rgba(15,17,21,.05);
     --mono: "JetBrains Mono", ui-monospace, monospace;
-    --sans: "Inter", system-ui, sans-serif;
+    --sans: "Space Grotesk", system-ui, sans-serif;
   }
+  :root { color-scheme: light; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
   code { font: 500 12px var(--mono); color: var(--text); }
@@ -23,15 +27,22 @@
 
   header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   header .logo { width: 42px; height: 42px; flex: none; }
-  h1 { font-size: 24px; font-weight: 800; color: var(--deep); letter-spacing: -0.02em; margin: 0; }
+  h1 { font-size: 24px; font-weight: 700; color: var(--deep); letter-spacing: -0.02em; margin: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .mlogo { height: 30px; width: auto; display: block; }
+  .brandline { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+  .brandline .role { font: 700 12px var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--muted); padding-left: 12px; border-left: 1px solid var(--line); }
+  .eyebrow.kick::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); margin-right: 8px; vertical-align: 1px; }
+  .labs { height: 28px; width: auto; display: block; }
+  .builtby { display: flex; align-items: center; gap: 12px; }
   .eyebrow { font: 500 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
   .head-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
   .live { display: flex; align-items: center; gap: 8px; font: 500 12px var(--mono); color: var(--muted); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--allow); animation: pulse 2s infinite; }
   .dot.off { background: var(--muted); animation: none; }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(31,157,85,.5); } 70% { box-shadow: 0 0 0 8px rgba(31,157,85,0); } 100% { box-shadow: 0 0 0 0 rgba(31,157,85,0); } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(30,127,74,.45); } 70% { box-shadow: 0 0 0 8px rgba(30,127,74,0); } 100% { box-shadow: 0 0 0 0 rgba(30,127,74,0); } }
   .tagline { margin: 16px 0 20px; color: var(--muted); max-width: 64ch; }
-  .tagline b { color: var(--violet); font-weight: 600; }
+  .tagline b { color: var(--ink); font-weight: 700; }
 
   .card { background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 16px; }
   .card > h2 { margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -44,9 +55,9 @@
   .hero.allow::before { background: var(--allow); }
   .hero.deny::before { background: var(--deny); }
   .hero.bump { animation: bump .7s ease-out; }
-  @keyframes bump { 0% { transform: scale(.985); box-shadow: 0 0 0 4px var(--violet-soft); } 100% { transform: none; } }
+  @keyframes bump { 0% { transform: scale(.985); box-shadow: 0 0 0 4px var(--accent-soft); } 100% { transform: none; } }
   .verdict { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
-  .verdict .big { font: 800 34px var(--sans); letter-spacing: -0.03em; }
+  .verdict .big { font: 700 34px var(--sans); letter-spacing: -0.03em; }
   .hero.allow .big { color: var(--allow); }
   .hero.deny .big { color: var(--deny); }
   .verdict .call { font: 500 14px var(--mono); word-break: break-all; }
@@ -55,7 +66,7 @@
   .chain { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: var(--muted); }
   .node { display: inline-flex; align-items: center; gap: 6px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
   .node b { color: var(--text); font-weight: 600; }
-  .arrow { color: var(--violet); font-weight: 700; }
+  .arrow { color: var(--accent); font-weight: 700; }
   .strip { display: flex; gap: 4px; margin-top: 8px; height: 44px; align-items: flex-end; padding: 8px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; }
   .tick { flex: 1; min-width: 3px; max-width: 28px; border-radius: 4px; background: var(--allow); opacity: .75; height: 60%; }
   .tick.deny { background: var(--deny); opacity: 1; height: 100%; }
@@ -66,11 +77,11 @@
   .agent .addr { font: 700 15px var(--mono); color: var(--deep); word-break: break-all; }
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .fact { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  .fact .n { font: 800 22px var(--sans); letter-spacing: -0.02em; color: var(--deep); }
+  .fact .n { font: 700 22px var(--sans); letter-spacing: -0.02em; color: var(--deep); }
   .fact.allow .n { color: var(--allow); }
   .fact.deny .n { color: var(--deny); }
   .reach { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { font: 500 11px var(--mono); padding: 3px 8px; border-radius: 999px; background: var(--violet-soft); color: var(--violet); }
+  .chip { font: 500 11px var(--mono); padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
   .chip.no { background: var(--deny-soft); color: var(--deny); }
 
   .grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; align-items: start; }
@@ -78,13 +89,13 @@
 
   .tabs { display: flex; gap: 4px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
   .tabs button { background: transparent; border: 0; color: var(--muted); font: 600 12px var(--sans); padding: 5px 10px; border-radius: 7px; cursor: pointer; }
-  .tabs button.on { background: var(--panel); color: var(--violet); box-shadow: var(--shadow); }
+  .tabs button.on { background: var(--panel); color: var(--accent); box-shadow: var(--shadow); }
   .feed { max-height: 680px; overflow-y: auto; }
   .row { padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 66px 1fr auto; gap: 12px; cursor: pointer; }
   .row:hover { background: var(--panel-2); }
   .row:last-child { border-bottom: 0; }
   .row.fresh { animation: flash 1.8s ease-out; }
-  @keyframes flash { from { background: var(--violet-soft); } to { background: transparent; } }
+  @keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
   .badge { font: 700 11px var(--mono); letter-spacing: .08em; padding: 3px 0; border-radius: 6px; text-align: center; height: fit-content; }
   .badge.allow { color: var(--allow); background: var(--allow-soft); }
   .badge.deny { color: #fff; background: var(--deny); }
@@ -94,14 +105,14 @@
   .meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
   .why { margin-top: 6px; font-size: 13px; color: var(--text); background: var(--deny-soft); border-left: 3px solid var(--deny); border-radius: 0 8px 8px 0; padding: 6px 10px; }
   .note { margin-top: 6px; font: 500 12px var(--mono); color: var(--muted); }
-  .note::before { content: "↺ "; color: var(--violet); }
+  .note::before { content: "↺ "; color: var(--accent); }
   .detail { display: none; margin-top: 10px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; }
   .row.open .detail { display: grid; gap: 4px; }
   .detail div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; }
   .detail span:first-child { color: var(--muted); }
   .detail code { word-break: break-all; }
 
-  .group { padding: 10px 16px 4px; font: 700 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--violet); background: var(--panel-2); border-bottom: 1px solid var(--line); }
+  .group { padding: 10px 16px 4px; font: 700 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); background: var(--panel-2); border-bottom: 1px solid var(--line); }
   .mandate { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: flex-start; }
   .mandate .body { flex: 1; min-width: 0; }
   .mandate .act { font: 700 13px var(--mono); }
@@ -110,9 +121,9 @@
   @keyframes flashred { from { background: var(--deny-soft); } to { background: transparent; } }
   .pill { font: 500 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 2px 6px; border-radius: 5px; margin-left: 6px; color: var(--deny); border: 1px solid var(--deny); }
 
-  button.btn { font: 600 12px var(--sans); background: var(--violet-soft); color: var(--violet); border: 1px solid transparent; border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
-  button.btn:hover { background: var(--violet); color: #fff; }
-  button.btn.primary { background: var(--violet); color: #fff; }
+  button.btn { font: 600 12px var(--sans); background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+  button.btn:hover { background: var(--accent); color: #fff; }
+  button.btn.primary { background: var(--accent); color: #fff; }
   button.btn.primary:hover { filter: brightness(1.1); }
   button.btn.danger { color: var(--deny); background: var(--deny-soft); }
   button.btn.danger:hover { background: var(--deny); color: #fff; }
@@ -120,11 +131,11 @@
   .controls { padding: 14px 16px; display: grid; gap: 12px; }
   .controls label { display: grid; gap: 4px; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   input, select { width: 100%; font: 500 13px var(--mono); background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-  input:focus, select:focus { outline: 2px solid var(--violet-soft); border-color: var(--violet); }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .btns { display: flex; gap: 8px; flex-wrap: wrap; }
   details.grant { border-top: 1px solid var(--line); padding-top: 12px; }
-  details.grant summary { cursor: pointer; font: 600 13px var(--sans); color: var(--violet); list-style: none; }
+  details.grant summary { cursor: pointer; font: 600 13px var(--sans); color: var(--accent); list-style: none; }
   details.grant summary::before { content: "+ "; }
   details.grant[open] summary::before { content: "− "; }
   details.grant .controls { padding: 12px 0 0; }
@@ -133,23 +144,23 @@
   .toast.ok { color: var(--allow); }
   .empty { padding: 24px 16px; color: var(--muted); font-size: 14px; }
   footer { margin-top: 28px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-  footer a { color: var(--violet); text-decoration: none; }
+  footer a { color: var(--accent); text-decoration: none; }
 
 
   /* The path every call takes */
   .path { padding: 18px 20px 16px; margin-bottom: 16px; }
   .path-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-  .path-head .replay { background: none; border: 0; padding: 0; cursor: pointer; font: 600 12px var(--sans); color: var(--violet); }
+  .path-head .replay { background: none; border: 0; padding: 0; cursor: pointer; font: 600 12px var(--sans); color: var(--accent); }
   .lanes { display: grid; grid-template-columns: minmax(0,1.25fr) 72px minmax(0,1fr) minmax(0,1.5fr); align-items: center; }
   .pnode { border: 1.5px solid var(--line); background: var(--panel-2); border-radius: 14px; padding: 12px 14px; position: relative; transition: border-color .25s, background .25s, box-shadow .25s; min-width: 0; }
   .pnode .pt { font: 700 14px var(--sans); color: var(--deep); display: flex; align-items: center; gap: 8px; }
   .pnode .ps { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .pnode.warden { background: var(--deep); border-color: var(--deep); }
   .pnode.warden .pt { color: #fff; }
-  .pnode.warden .ps { color: #C9BEF5; }
+  .pnode.warden .ps { color: #B4B6BB; }
   .pnode.hit-allow { border-color: var(--allow); box-shadow: 0 0 0 4px var(--allow-soft); }
   .pnode.hit-deny { border-color: var(--deny); box-shadow: 0 0 0 5px var(--deny-soft); animation: shake .35s; }
-  .pnode.warden.hit-allow { box-shadow: 0 0 0 5px rgba(31,157,85,.25); }
+  .pnode.warden.hit-allow { box-shadow: 0 0 0 5px rgba(30,127,74,.22); }
   @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .pv { margin-top: 8px; min-height: 22px; font: 700 12px var(--mono); letter-spacing: .04em; }
   .pv span { display: inline-block; padding: 3px 8px; border-radius: 6px; }
@@ -162,8 +173,8 @@
   .live-src { font: 500 10.5px var(--mono); color: var(--muted); letter-spacing: .04em; }
   .live-src::before { content: "● "; color: var(--allow); }
   .live-src.stale::before { color: var(--muted); }
-  .seg { position: relative; height: 2px; background: repeating-linear-gradient(90deg, #C9BCF2 0 7px, transparent 7px 12px); }
-  .seg .pk { position: absolute; top: 50%; left: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--violet); opacity: 0; box-shadow: 0 0 0 4px var(--violet-soft); }
+  .seg { position: relative; height: 2px; background: repeating-linear-gradient(90deg, #BDB8AB 0 7px, transparent 7px 12px); }
+  .seg .pk { position: absolute; top: 50%; left: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--signal); opacity: 0; box-shadow: 0 0 0 4px rgba(255,91,34,.18); }
   .seg.run .pk { animation: travel .55s ease-in forwards; }
   .seg.run.allow .pk { background: var(--allow); box-shadow: 0 0 0 4px var(--allow-soft); }
   @keyframes travel { 0% { left: 0; opacity: 1; } 100% { left: 100%; opacity: 1; } }
@@ -179,14 +190,15 @@
   .attack .t { font: 600 13.5px var(--sans); }
   .attack .d { font-size: 12px; color: var(--muted); grid-column: 1; }
   .attack button { grid-row: 1 / span 2; grid-column: 2; }
-  .attack .res { grid-column: 1 / -1; display: none; margin-top: 6px; font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: var(--allow-soft); color: #165C35; }
+  .attack .res { grid-column: 1 / -1; display: none; margin-top: 6px; font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: var(--allow-soft); color: #17603A; }
   .attack .res.show { display: block; animation: flash 1.2s ease-out; }
   .attack .res.bad { background: var(--deny-soft); color: var(--deny); }
   .attack .res code { color: inherit; font-weight: 700; }
 
+  @media (max-width: 640px) { .mlogo { height: 24px; } }
   @media (max-width: 960px) {
     .lanes { grid-template-columns: 1fr; }
-    .lanes > .seg, .fork > .seg { width: 2px; height: 28px; margin: 0 auto; background: repeating-linear-gradient(180deg, #C9BCF2 0 7px, transparent 7px 12px); }
+    .lanes > .seg, .fork > .seg { width: 2px; height: 28px; margin: 0 auto; background: repeating-linear-gradient(180deg, #BDB8AB 0 7px, transparent 7px 12px); }
     .fork { grid-template-columns: 1fr; }
     .seg .pk { left: 50%; top: 0; margin: -6px 0 0 -6px; }
     .seg.run .pk { animation-name: travelv; }
@@ -201,10 +213,13 @@
 <body>
 <div class="wrap">
   <header>
-    <svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#7B3BE2"/><path d="M60 24l28 11v21c0 19-12 33-28 40-16-7-28-21-28-40V35z" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M47 60l9 9 18-19" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div>
-      <div class="eyebrow">Fly.io Sprites · Hacksgiving</div>
-      <h1>Mandate Warden</h1>
+      <div class="eyebrow kick">Fly.io Sprites · Hacksgiving</div>
+      <h1 class="sr">Mandate Warden</h1>
+      <div class="brandline"><svg class="mlogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 96" role="img" aria-label="Mandate">
+  <path d="M42.02 11.86 L78.03 47.88 L42.02 83.90 L6.00 47.88 Z" fill="#fe7446"/>
+  <path transform="translate(103.97 89.76)" fill="#111111" d="M9.24 0.0V-83.75999999999999H28.56L39.72 -62.4L49.08 -44.519999999999996H49.32L58.559999999999995 -62.4L69.6 -83.75999999999999H89.03999999999999V0.0H71.88V-54.96H71.52L65.39999999999999 -42.72L49.08 -13.08L33.12 -42.6L26.759999999999998 -55.8H26.4V0.0ZM176.88 0.0H157.92L151.92 -19.919999999999998H123.96L117.96 0.0H99.48L127.08 -83.75999999999999H149.64ZM147.48 -35.4 142.32 -52.8 138.12 -67.2H137.51999999999998L133.44 -52.8L128.28 -35.4ZM235.79999999999998 0.0 212.88 -39.6 204.83999999999997 -56.4H204.48V0.0H187.32V-83.75999999999999H207.23999999999998L230.15999999999997 -44.16L238.2 -27.36H238.55999999999997V-83.75999999999999H255.71999999999997V0.0ZM273.0 0.0V-83.75999999999999H304.56Q315.71999999999997 -83.75999999999999 324.0 -79.07999999999998Q332.28 -74.39999999999999 336.84 -65.1Q341.4 -55.8 341.4 -41.879999999999995Q341.4 -27.959999999999997 336.84 -18.659999999999997Q332.28 -9.36 324.0 -4.68Q315.71999999999997 0.0 304.56 0.0ZM291.24 -16.2H304.56Q309.96 -16.2 313.91999999999996 -18.24Q317.88 -20.279999999999998 319.98 -24.54Q322.08 -28.799999999999997 322.08 -35.4V-48.36Q322.08 -55.08 319.98 -59.28Q317.88 -63.48 313.91999999999996 -65.52Q309.96 -67.56 304.56 -67.56H291.24ZM426.0 0.0H407.03999999999996L401.03999999999996 -19.919999999999998H373.08L367.08 0.0H348.59999999999997L376.2 -83.75999999999999H398.76ZM396.59999999999997 -35.4 391.44 -52.8 387.24 -67.2H386.64L382.56 -52.8L377.4 -35.4ZM494.03999999999996 -67.56H471.36V0.0H453.12V-67.56H430.44V-83.75999999999999H494.03999999999996ZM562.3199999999999 0.0H505.32V-83.75999999999999H562.3199999999999V-67.56H523.56V-50.4H556.8V-34.32H523.56V-16.2H562.3199999999999Z"/>
+</svg><span class="role">Warden</span></div>
     </div>
     <div class="head-right">
       <div class="live"><span class="dot off" id="dot"></span><span id="live">connecting…</span></div>
@@ -333,7 +348,7 @@
     </div>
   </div>
 
-  <footer><span>Runs on Fly.io Sprites · built by 1888 Labs</span><a href="https://github.com/1888-Labs/Mandate">github.com/1888-Labs/Mandate</a></footer>
+  <footer><a class="builtby" href="https://github.com/1888-Labs" aria-label="Built by 1888 Labs"><svg class="labs" xmlns="http://www.w3.org/2000/svg" width="302" height="120" viewBox="0 0 302 120" role="img"><title>1888 Labs logo</title><g transform="translate(0 0) scale(1.0)"><rect width="120" height="120" rx="20" fill="#0F1115"/><path d="M26 24L35 16H41V56H34V26L29 30Z" fill="#F3F1EA"/><g fill="none" stroke="#F3F1EA" stroke-width="6"><circle cx="84" cy="26" r="9"/><circle cx="84" cy="46" r="9"/><circle cx="36" cy="74" r="9"/><circle cx="36" cy="94" r="9"/><circle cx="84" cy="74" r="9"/></g><circle cx="84" cy="94" r="9" fill="none" stroke="#FF5B22" stroke-width="6"/></g><path d="M171.2086 71.288975V30.868774999999985H170.008L163.7382 45.676174999999986H154.8004L164.3385 24.59897499999999H179.74620000000002V71.288975ZM202.8244 72.222775Q197.4884 72.222775 193.38635 70.62197499999999Q189.2843 69.021175 186.98315000000002 65.986325Q184.68200000000002 62.951474999999995 184.68200000000002 58.81607499999999V58.01567499999999Q184.68200000000002 54.81407499999999 185.8159 52.71302499999999Q186.9498 50.61197499999999 188.65065 49.41137499999999Q190.35150000000002 48.21077499999999 191.8856 47.74387499999999V46.543274999999994Q190.35150000000002 46.00967499999999 188.81740000000002 44.80907499999999Q187.2833 43.60847499999999 186.31615 41.607474999999994Q185.34900000000002 39.60647499999999 185.34900000000002 36.80507499999999V36.00467499999999Q185.34900000000002 32.33617499999999 187.51675 29.568124999999988Q189.6845 26.800074999999985 193.6198 25.232624999999985Q197.5551 23.665174999999984 202.8244 23.665174999999984Q208.0937 23.665174999999984 212.029 25.232624999999985Q215.9643 26.800074999999985 218.13205 29.568124999999988Q220.2998 32.33617499999999 220.2998 36.00467499999999V36.80507499999999Q220.2998 39.60647499999999 219.33265 41.607474999999994Q218.3655 43.60847499999999 216.86475000000002 44.80907499999999Q215.364 46.00967499999999 213.7632 46.543274999999994V47.74387499999999Q215.364 48.21077499999999 217.0315 49.41137499999999Q218.699 50.61197499999999 219.8329 52.71302499999999Q220.9668 54.81407499999999 220.9668 58.01567499999999V58.81607499999999Q220.9668 62.951474999999995 218.66565000000003 65.986325Q216.36450000000002 69.021175 212.26245 70.62197499999999Q208.1604 72.222775 202.8244 72.222775ZM202.8244 64.61897499999999Q207.4267 64.61897499999999 209.92795 62.85142499999999Q212.4292 61.08387499999999 212.4292 58.14907499999999V57.61547499999999Q212.4292 54.680674999999994 209.99465 52.913124999999994Q207.5601 51.145574999999994 202.8244 51.145574999999994Q198.15540000000001 51.145574999999994 195.6875 52.913124999999994Q193.2196 54.680674999999994 193.2196 57.61547499999999V58.14907499999999Q193.2196 61.08387499999999 195.72085 62.85142499999999Q198.2221 64.61897499999999 202.8244 64.61897499999999ZM202.8244 43.54177499999999Q207.09320000000002 43.54177499999999 209.42770000000002 42.00767499999999Q211.7622 40.47357499999999 211.7622 37.67217499999999V37.13857499999999Q211.7622 34.33717499999999 209.361 32.80307499999999Q206.9598 31.26897499999999 202.8244 31.26897499999999Q198.68900000000002 31.26897499999999 196.2878 32.80307499999999Q193.88660000000002 34.33717499999999 193.88660000000002 37.13857499999999V37.67217499999999Q193.88660000000002 40.47357499999999 196.2211 42.00767499999999Q198.5556 43.54177499999999 202.8244 43.54177499999999ZM241.5104 72.222775Q236.17440000000002 72.222775 232.07235000000003 70.62197499999999Q227.9703 69.021175 225.66915 65.986325Q223.36800000000002 62.951474999999995 223.36800000000002 58.81607499999999V58.01567499999999Q223.36800000000002 54.81407499999999 224.50190000000003 52.71302499999999Q225.63580000000002 50.61197499999999 227.33665000000002 49.41137499999999Q229.03750000000002 48.21077499999999 230.57160000000002 47.74387499999999V46.543274999999994Q229.03750000000002 46.00967499999999 227.5034 44.80907499999999Q225.9693 43.60847499999999 225.00215000000003 41.607474999999994Q224.03500000000003 39.60647499999999 224.03500000000003 36.80507499999999V36.00467499999999Q224.03500000000003 32.33617499999999 226.20275000000004 29.568124999999988Q228.37050000000002 26.800074999999985 232.30580000000003 25.232624999999985Q236.24110000000002 23.665174999999984 241.5104 23.665174999999984Q246.77970000000002 23.665174999999984 250.71500000000003 25.232624999999985Q254.65030000000002 26.800074999999985 256.81805 29.568124999999988Q258.98580000000004 32.33617499999999 258.98580000000004 36.00467499999999V36.80507499999999Q258.98580000000004 39.60647499999999 258.01865000000004 41.607474999999994Q257.05150000000003 43.60847499999999 255.55075000000002 44.80907499999999Q254.05 46.00967499999999 252.44920000000002 46.543274999999994V47.74387499999999Q254.05 48.21077499999999 255.7175 49.41137499999999Q257.385 50.61197499999999 258.51890000000003 52.71302499999999Q259.6528 54.81407499999999 259.6528 58.01567499999999V58.81607499999999Q259.6528 62.951474999999995 257.35165 65.986325Q255.05050000000003 69.021175 250.94845000000004 70.62197499999999Q246.84640000000002 72.222775 241.5104 72.222775ZM241.5104 64.61897499999999Q246.11270000000002 64.61897499999999 248.61395000000002 62.85142499999999Q251.11520000000002 61.08387499999999 251.11520000000002 58.14907499999999V57.61547499999999Q251.11520000000002 54.680674999999994 248.68065 52.913124999999994Q246.2461 51.145574999999994 241.5104 51.145574999999994Q236.84140000000002 51.145574999999994 234.37350000000004 52.913124999999994Q231.90560000000002 54.680674999999994 231.90560000000002 57.61547499999999V58.14907499999999Q231.90560000000002 61.08387499999999 234.40685000000002 62.85142499999999Q236.90810000000002 64.61897499999999 241.5104 64.61897499999999ZM241.5104 43.54177499999999Q245.7792 43.54177499999999 248.1137 42.00767499999999Q250.4482 40.47357499999999 250.4482 37.67217499999999V37.13857499999999Q250.4482 34.33717499999999 248.04700000000003 32.80307499999999Q245.6458 31.26897499999999 241.5104 31.26897499999999Q237.37500000000003 31.26897499999999 234.97380000000004 32.80307499999999Q232.57260000000002 34.33717499999999 232.57260000000002 37.13857499999999V37.67217499999999Q232.57260000000002 40.47357499999999 234.9071 42.00767499999999Q237.2416 43.54177499999999 241.5104 43.54177499999999ZM280.19640000000004 72.222775Q274.8604 72.222775 270.75835000000006 70.62197499999999Q266.65630000000004 69.021175 264.35515000000004 65.986325Q262.05400000000003 62.951474999999995 262.05400000000003 58.81607499999999V58.01567499999999Q262.05400000000003 54.81407499999999 263.1879 52.71302499999999Q264.32180000000005 50.61197499999999 266.02265000000006 49.41137499999999Q267.72350000000006 48.21077499999999 269.2576 47.74387499999999V46.543274999999994Q267.72350000000006 46.00967499999999 266.1894000000001 44.80907499999999Q264.65530000000007 43.60847499999999 263.68815000000006 41.607474999999994Q262.72100000000006 39.60647499999999 262.72100000000006 36.80507499999999V36.00467499999999Q262.72100000000006 32.33617499999999 264.8887500000001 29.568124999999988Q267.0565 26.800074999999985 270.9918 25.232624999999985Q274.92710000000005 23.665174999999984 280.19640000000004 23.665174999999984Q285.4657 23.665174999999984 289.40100000000007 25.232624999999985Q293.33630000000005 26.800074999999985 295.50405000000006 29.568124999999988Q297.6718000000001 32.33617499999999 297.6718000000001 36.00467499999999V36.80507499999999Q297.6718000000001 39.60647499999999 296.7046500000001 41.607474999999994Q295.73750000000007 43.60847499999999 294.23675000000003 44.80907499999999Q292.73600000000005 46.00967499999999 291.13520000000005 46.543274999999994V47.74387499999999Q292.73600000000005 48.21077499999999 294.4035 49.41137499999999Q296.071 50.61197499999999 297.20490000000007 52.71302499999999Q298.33880000000005 54.81407499999999 298.33880000000005 58.01567499999999V58.81607499999999Q298.33880000000005 62.951474999999995 296.03765000000004 65.986325Q293.73650000000004 69.021175 289.63445 70.62197499999999Q285.53240000000005 72.222775 280.19640000000004 72.222775ZM280.19640000000004 64.61897499999999Q284.79870000000005 64.61897499999999 287.2999500000001 62.85142499999999Q289.80120000000005 61.08387499999999 289.80120000000005 58.14907499999999V57.61547499999999Q289.80120000000005 54.680674999999994 287.36665000000005 52.913124999999994Q284.93210000000005 51.145574999999994 280.19640000000004 51.145574999999994Q275.52740000000006 51.145574999999994 273.05950000000007 52.913124999999994Q270.5916 54.680674999999994 270.5916 57.61547499999999V58.14907499999999Q270.5916 61.08387499999999 273.09285 62.85142499999999Q275.5941 64.61897499999999 280.19640000000004 64.61897499999999ZM280.19640000000004 43.54177499999999Q284.46520000000004 43.54177499999999 286.79970000000003 42.00767499999999Q289.1342000000001 40.47357499999999 289.1342000000001 37.67217499999999V37.13857499999999Q289.1342000000001 34.33717499999999 286.73300000000006 32.80307499999999Q284.33180000000004 31.26897499999999 280.19640000000004 31.26897499999999Q276.06100000000004 31.26897499999999 273.6598 32.80307499999999Q271.25860000000006 34.33717499999999 271.25860000000006 37.13857499999999V37.67217499999999Q271.25860000000006 40.47357499999999 273.59310000000005 42.00767499999999Q275.92760000000004 43.54177499999999 280.19640000000004 43.54177499999999Z M157.878605 96.334825V79.292975H160.399865V94.02367H167.84692V96.334825ZM180.14973500000002 96.334825 184.491905 79.292975H187.806895L192.149065 96.334825H189.60446000000002L188.57728 92.01599999999999H183.744865L182.71768500000002 96.334825ZM184.211765 89.938295H188.08703500000001L186.91978500000002 85.01249999999999Q186.61630000000002 83.70518 186.4178675 82.7363625Q186.219435 81.767545 186.1494 81.41736999999999Q186.07936500000002 81.767545 185.892605 82.7363625Q185.705845 83.70518 185.379015 84.989155ZM204.94212500000003 96.334825V79.292975H209.96130000000002Q212.38918 79.292975 213.76653500000003 80.46022500000001Q215.14389000000003 81.627475 215.14389000000003 83.68183499999999Q215.14389000000003 84.849085 214.6419725 85.7011775Q214.14005500000002 86.55327 213.252945 87.02017Q212.36583500000003 87.48706999999999 211.17524000000003 87.48706999999999V87.25362Q212.45921500000003 87.23027499999999 213.439705 87.7321925Q214.420195 88.23411 214.980475 89.21459999999999Q215.54075500000002 90.19509 215.54075500000002 91.5491Q215.54075500000002 92.99649 214.89876750000002 94.0820325Q214.25678000000002 95.167575 213.07785750000002 95.7512Q211.89893500000002 96.334825 210.28813000000002 96.334825ZM207.39335000000003 94.16373999999999H210.07802500000003Q211.432035 94.16373999999999 212.22576500000002 93.440045Q213.019495 92.71634999999999 213.019495 91.432375Q213.019495 90.12505499999999 212.22576500000002 89.33132499999999Q211.432035 88.537595 210.07802500000003 88.537595H207.39335000000003ZM207.39335000000003 86.436545H209.93795500000002Q211.198585 86.436545 211.92228 85.75953999999999Q212.64597500000002 85.082535 212.64597500000002 83.93862999999999Q212.64597500000002 82.794725 211.92228 82.1293925Q211.198585 81.46405999999999 209.96130000000002 81.46405999999999H207.39335000000003ZM233.843235 96.568275Q232.115705 96.568275 230.87842 95.99632249999999Q229.641135 95.42437 228.96413 94.36217249999999Q228.287125 93.29997499999999 228.287125 91.82924H230.78504Q230.78504 92.99649 231.602115 93.6618225Q232.41919 94.32715499999999 233.86658 94.32715499999999Q235.22059 94.32715499999999 235.990975 93.673495Q236.76136 93.019835 236.76136 91.87593Q236.76136 90.918785 236.2360975 90.218435Q235.710835 89.518085 234.730345 89.26129L232.582605 88.63097499999999Q230.715005 88.09403999999999 229.6994975 86.79839249999999Q228.68399 85.50274499999999 228.68399 83.70518Q228.68399 82.30448 229.314305 81.25395499999999Q229.94462 80.20343 231.11187 79.619805Q232.27912 79.03618 233.86658 79.03618Q236.20108 79.03618 237.6134525 80.29681Q239.025825 81.55744 239.04917 83.68183499999999H236.52791Q236.52791 82.561275 235.81588749999997 81.9192875Q235.10386499999998 81.2773 233.81989 81.2773Q232.582605 81.2773 231.882255 81.8725975Q231.181905 82.467895 231.181905 83.541765Q231.181905 84.49891 231.7071675 85.19926Q232.23243 85.89961 233.21292 86.17975L235.384005 86.83341Q237.251605 87.347 238.25544000000002 88.65431999999998Q239.259275 89.96163999999999 239.259275 91.78255Q239.259275 93.206595 238.58227 94.2921375Q237.90526499999999 95.37768 236.691325 95.9729775Q235.477385 96.568275 233.843235 96.568275Z" fill="#0F1115"/></svg><span>Research. Build. Verify.</span></a><span>Runs on Fly.io Sprites · <a href="https://github.com/1888-Labs/Mandate">github.com/1888-Labs/Mandate</a></span></footer>
 </div>
 
 <script>
