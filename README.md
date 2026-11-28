@@ -29,6 +29,17 @@ An AI coding agent runs on its own Sprite. It has no GitHub token, no model API 
   </picture>
 </p>
 
+## Why an authorization layer
+
+Most agent safety today is a guardrail inside the agent, or an API key with broad scope handed to it. Mandate is neither. It is a separate layer that decides what an agent may do and checks every call against that decision:
+
+- **Outside the agent.** The decision is made by the Warden, not the model. A prompt injection or a bad plan can't talk its way past it.
+- **Permission is a signed object.** A mandate is signed by the owner's key and verifiable by anyone, not a setting in a config file.
+- **Narrow by default.** Each mandate names one action, one resource, the exact branches or models, and an expiry. Delegation can only narrow it further.
+- **Thinking and acting.** Calls to the model and calls to GitHub go through the same check.
+- **Revocable at once.** Revoking a mandate denies the next call, and every mandate delegated from it.
+- **Every decision is explained.** Each allow or deny is logged with the mandate used and a reason code.
+
 ## Live
 
 - **Warden dashboard:** [mandate-warden-b4lwr.sprites.app](https://mandate-warden-b4lwr.sprites.app) shows the path every call takes with the agent's live network policy, every decision the Warden makes and the mandates in force. Its **Try to break it** panel lets anyone send an unsigned, forged or replayed call and watch the Warden refuse it.
