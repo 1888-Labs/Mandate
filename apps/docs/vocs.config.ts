@@ -15,7 +15,7 @@ const dashboard = "https://mandate-warden-b4lwr.sprites.app/"
 export default defineConfig({
   title: "Mandate",
   titleTemplate: "%s · Mandate",
-  description: "A personal agent on a leash: signed, scoped, revocable authority for AI agents on Fly.io Sprites.",
+  description: "The authorization layer for AI agents: signed, scoped, revocable permission for every call, on Fly.io Sprites.",
   basePath,
   baseUrl: "https://1888-labs.github.io",
   // 1888 Labs brand kit: Ink on Paper, Signal orange on Ink. Signal fails

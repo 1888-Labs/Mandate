@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  A personal agent on a leash: verifiable, revocable authority for AI agents on <a href="https://fly.io/sprites">Fly.io Sprites</a>.
+  The authorization layer for AI agents: signed, scoped, revocable permission for every call an agent makes, enforced outside the agent on <a href="https://fly.io/sprites">Fly.io Sprites</a>.
 </p>
 
 <br/>
@@ -20,7 +20,7 @@
 
 **The prompt is not the security boundary. Mandate is.**
 
-A personal coding agent runs on its own Sprite. It has no GitHub token, no model API key, and a network policy that only lets it reach one place: the **Mandate Warden**, a second Sprite and the only one allowed to use the Sprites connectors. Every call the agent makes, both to *think* (Ollama) and to *act* (GitHub), is signed with the agent's key. The Warden checks each one against signed, scoped, revocable mandates before forwarding it. Denials come back with a reason (`RECIPIENT_NOT_ALLOWED`, `NO_MANDATE`, `REVOKED`, …). If the agent tries a write it isn't allowed, the Warden can roll its Sprite back to the last known-good checkpoint.
+An AI coding agent runs on its own Sprite. It has no GitHub token, no model API key, and a network policy that only lets it reach one place: the **Mandate Warden**, a second Sprite and the only one allowed to use the Sprites connectors. Every call the agent makes, both to *think* (Ollama) and to *act* (GitHub), is signed with the agent's key. The Warden checks each one against signed, scoped, revocable mandates before forwarding it. Denials come back with a reason (`RECIPIENT_NOT_ALLOWED`, `NO_MANDATE`, `REVOKED`, …). If the agent tries a write it isn't allowed, the Warden can roll its Sprite back to the last known-good checkpoint.
 
 <p align="center">
   <picture>
@@ -35,7 +35,7 @@ A personal coding agent runs on its own Sprite. It has no GitHub token, no model
 - **Docs:** [1888-labs.github.io/Mandate](https://1888-labs.github.io/Mandate/)
 - **Where the agent works:** [dicethedev/mandate-demo](https://github.com/dicethedev/mandate-demo)
 
-## How the leash is enforced
+## How Mandate enforces it
 
 Each layer is enforced by Sprites or by signatures, not by asking the model to behave:
 
